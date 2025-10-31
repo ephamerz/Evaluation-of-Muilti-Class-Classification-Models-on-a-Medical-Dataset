@@ -1,3 +1,7 @@
+import warnings
+warnings.filterwarnings('ignore', message='pkg_resources is deprecated as an API')
+warnings.filterwarnings('ignore', category=UserWarning)
+
 import matplotlib.pyplot as plt
 import seaborn as sns
 import pandas as pd
