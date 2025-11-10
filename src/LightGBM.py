@@ -101,6 +101,9 @@ def LightGBM_Model(X_train, X_test, y_train, y_test, class_labels):
         xticklabels=class_labels, 
         yticklabels=class_labels
     )
-    plt.title("Confusion Matrix for LightGBM Classification Model")
-    plt.xlabel("Predicted")
-    plt.ylabel("Actual")
+    plt.title("Confusion Matrix for LightGBM Classification Model", fontsize=12)
+    plt.xlabel("Predicted", fontsize=12)
+    plt.ylabel("Actual", fontsize=12)
+    plt.show()
+
+    return lgbm_model
