@@ -1,0 +1,54 @@
+group_members:
+  group_member_1:
+    name: Cara Mann
+    student_id: 921213235
+    email: ckmann@ucdavis.edu
+    github_username: caramann-code
+
+  group_member_2:
+    name: Amrutha Tummala
+    student_id: 921758936
+    email: amtummala@ucdavis.edu
+    github_username: amrutha-tummala
+
+  group_member_3:
+    name: Halin Stepans
+    student_id: 924058154
+    email: hstepans@ucdavis.edu
+    github_username: halines95
+
+  group_member_4:
+    name: Nam Nguyen
+    student_id: 923357526
+    email: ncnng@ucdavis.edu
+    github_username: namnguyen-101
+
+  group_member_5:
+    name: Ethan Pham
+    student_id: 920992599
+    email: ethan25142514@gmail.com
+    github_username: ephamerz
+
+  group_member_6:
+    name: Alex Ren
+    student_id: 922190726
+    email: asren@ucdavis.edu
+    github_username: DeltaCommando1138
+
+  group_member_7:
+    name: Jason Nyachhayon
+    student_id: 921363169
+    email: jrnyachhayon@ucdavis.edu
+    github_username: jrnyachh99
+
+  group_member_8:
+    name: Aleena Basil
+    student_id: 922196076
+    email: apbasil@ucdavis.edu
+    github_username: aleenabasil
+
+  group_member_9:
+    name: Vaishnavi Chandrapati
+    student_id: 922703757
+    email: ssvchandrapati@ucdavis.edu
+    github_username: 
