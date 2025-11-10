@@ -81,8 +81,10 @@ def LightGBM_Model(X_train, X_test, y_train, y_test, class_labels):
     )
 
     lgbm_model.fit(X_train, y_train)
-
     y_pred = lgbm_model.predict(X_test)
+
+    y_test = le.inverse_transform(y_test)
+    y_pred = le.inverse_transform(y_pred)
 
     print(classification_report(y_test, y_pred))
 
