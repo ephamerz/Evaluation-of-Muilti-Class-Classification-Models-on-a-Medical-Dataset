@@ -1,18 +1,20 @@
+import os
+os.environ['PYTHONWARNINGS'] = 'ignore'
+import warnings
+warnings.filterwarnings('ignore', message='pkg_resources is deprecated as an API')
+warnings.filterwarnings('ignore', category=UserWarning)
+
+import numpy as np
 from xgboost import XGBClassifier
 from sklearn.metrics import classification_report, confusion_matrix, accuracy_score
-from sklearn.preprocessing import LabelEncoder
-import seaborn as sns
-import matplotlib.pyplot as plt
 from hyperopt import fmin, tpe, hp, STATUS_OK
 from sklearn.model_selection import cross_val_score, StratifiedKFold
+from utils.data_loader import load_data
+import json
 
 
-def XGB_Model(X_train, X_test, y_train, y_test, class_labels):
-
-    #Integer Encoding for XGB
-    encoder = LabelEncoder()
-    y_train = encoder.fit_transform(y_train)
-    y_test = encoder.transform(y_test)
+def XGB_Model(X_train, y_train):
+    n_classes = np.unique(y_train).shape[0]
 
     space = {
         "learning_rate": hp.loguniform("learning_rate", -3, -1),
@@ -49,33 +51,36 @@ def XGB_Model(X_train, X_test, y_train, y_test, class_labels):
 
     xgb_model = XGBClassifier(
         objective="multi:softprob",
-        num_class=len(class_labels),
+        num_class=n_classes,
         eval_metric="mlogloss",
         random_state=42,
         n_jobs=-1,
         **best_params)
 
-    #Train and Predict
+
     xgb_model.fit(X_train, y_train)
-    y_pred = xgb_model.predict(X_test)
 
-    #Transform back to the original labels for plotting 
-    y_test = encoder.inverse_transform(y_test)
-    y_pred = encoder.inverse_transform(y_pred)    
+    return xgb_model, best_params
 
+
+if __name__ == "__main__":
+    X_train, X_test, y_train, y_test, class_labels = load_data()
+    model, params = XGB_Model(X_train, y_train)
+    model.save_model("trained_models/XGB/XGB_model.json")
+    with open("trained_models/XGB/params.json", "w") as f:
+        json.dump(params, f, indent=2)
+    
+    y_pred = model.predict(X_test)
+    
     #Report
+    report = classification_report(y_test, y_pred, target_names=class_labels)
     accuracy = accuracy_score(y_test, y_pred)
-    print(classification_report(y_test, y_pred, target_names=class_labels))
-    print(f"Accuracy: {accuracy}")
-
-    #Plot confusion matrix
-    plt.figure(figsize=(12, 12))
-    cm = confusion_matrix(y_test, y_pred, labels=class_labels)
-    sns.heatmap(cm, annot=True, fmt='d', xticklabels=class_labels, yticklabels=class_labels)
-    plt.title("Confustion Matrix for XGB Classifier")
-    plt.xlabel("Predicted Label")
-    plt.ylabel("True Label")
-    plt.show()
-
-    return xgb_model
+    cm = confusion_matrix(y_test, y_pred)
+    metrics = {
+        "classification_report": report,
+        "confusion_matrix": cm.tolist(),
+        "accuracy": accuracy
+    }
+    with open("results/XGB_metrics.json", "w") as f:
+        json.dump(metrics, f, indent=2)
 

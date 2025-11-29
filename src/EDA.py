@@ -3,11 +3,8 @@ import seaborn as sns
 import pandas as pd
 import numpy as np
 
-def load_data(file_path):
+def EDA(file_path):
     df = pd.read_csv(file_path)
-    return df
-
-def EDA(df):
     print("\n1. Dataset Information:")
     print(df.info())
 

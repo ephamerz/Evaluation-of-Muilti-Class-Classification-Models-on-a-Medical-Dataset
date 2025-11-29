@@ -1,20 +1,22 @@
+import os
+os.environ['PYTHONWARNINGS'] = 'ignore'
+import warnings
+warnings.filterwarnings('ignore', message='pkg_resources is deprecated as an API')
+warnings.filterwarnings('ignore', category=UserWarning)
+
+import numpy as np
 from catboost import CatBoostClassifier
-from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, classification_report
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
 from sklearn.model_selection import cross_val_score
-from sklearn.preprocessing import LabelEncoder
 from sklearn.metrics import confusion_matrix
-from scipy.stats import uniform, randint
 from hyperopt import hp, STATUS_OK, fmin, tpe, space_eval
 from sklearn.model_selection import cross_val_score, StratifiedKFold
-import matplotlib.pyplot as plt
-import seaborn as sns
-import numpy as np
+from utils.data_loader import load_data
+import joblib
+import json
 
-def Cat_Boost_Model(X_train, X_test, y_train, y_test, class_labels):
-    le = LabelEncoder()
-    y_train = le.fit_transform(y_train)
-    y_test = le.fit_transform(y_test)
 
+def Cat_Boost_Model(X_train, y_train):
     space_catboost = {
         "depth": hp.quniform("depth", 5, 12, 1),
         "iterations": hp.quniform("iterations", 300, 1000, 100),
@@ -45,9 +47,6 @@ def Cat_Boost_Model(X_train, X_test, y_train, y_test, class_labels):
         mean_score = scores.mean()
         
         return {'loss': -mean_score, 'status': STATUS_OK}
-    
-    import warnings
-    warnings.filterwarnings('ignore')
 
     best_params = fmin(fn=objective_catboost, space=space_catboost, algo=tpe.suggest, max_evals=100)
 
@@ -56,12 +55,6 @@ def Cat_Boost_Model(X_train, X_test, y_train, y_test, class_labels):
     final_params["depth"] = int(final_params["depth"])
     final_params["iterations"] = int(final_params["iterations"])
     final_params["border_count"] = int(final_params["border_count"])
-
-    print("\n--- Optimized CatBoost Hyperparameters ---")
-    for k, v in best_params.items():
-        print(f"'{k}': {v},")
-    print("------------------------------------------")
-
 
     catboost_model = CatBoostClassifier(
         objective="MultiClass",
@@ -73,30 +66,26 @@ def Cat_Boost_Model(X_train, X_test, y_train, y_test, class_labels):
     )
 
     catboost_model.fit(X_train, y_train)
-    y_pred = catboost_model.predict(X_test)
 
-    y_test = le.inverse_transform(y_test)
-    y_pred = le.inverse_transform(y_pred)
+    return catboost_model, final_params
 
-    print(classification_report(y_test, y_pred))
-
+if __name__ == "__main__":
+    X_train, X_test, y_train, y_test, class_labels = load_data()
+    model, params = Cat_Boost_Model(X_train, y_train)
+    model.save_model("trained_models/CatBoost/CatBoost_model.cbm")
+    with open("trained_models/CatBoost/params.json", "w") as f:
+        json.dump(params, f, indent=2)
+    
+    y_pred = model.predict(X_test)
+    
+    #Report
+    report = classification_report(y_test, y_pred, target_names=class_labels)
     accuracy = accuracy_score(y_test, y_pred)
-    print(f"Accuracy: {accuracy}")
-
-    cm = confusion_matrix(y_test, y_pred, labels=class_labels)
-    plt.figure(figsize=(10, 8))
-    sns.heatmap(
-        cm, 
-        annot=True,     
-        fmt='d',        
-        cmap='plasma', 
-        cbar=True,
-        xticklabels=class_labels, 
-        yticklabels=class_labels
-    )
-    plt.title("Confusion Matrix for CatBoost Classification Model")
-    plt.xlabel("Predicted")
-    plt.ylabel("Actual")
-    plt.show()
-
-    return catboost_model
+    cm = confusion_matrix(y_test, y_pred)
+    metrics = {
+        "classification_report": report,
+        "confusion_matrix": cm.tolist(),
+        "accuracy": accuracy
+    }
+    with open("results/CatBoost_metrics.json", "w") as f:
+        json.dump(metrics, f, indent=2)

@@ -2,7 +2,7 @@ import pandas as pd
 import numpy as np
 from sklearn.model_selection import train_test_split
 from sklearn.impute import KNNImputer, SimpleImputer
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import OneHotEncoder, StandardScaler, LabelEncoder
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
 
@@ -13,7 +13,10 @@ def preprocess_data(df: pd.DataFrame):
     #Split the features and labels
     X = df.drop(columns="Medical Condition")
     y = df["Medical Condition"]
-
+    class_labels = sorted(y.unique())
+    encoder = LabelEncoder()
+    y = encoder.fit_transform(y)
+    
     #Split dataset for training and testing
     X_train, X_test, y_train, y_test = train_test_split(
         X, y,
@@ -21,8 +24,7 @@ def preprocess_data(df: pd.DataFrame):
         stratify=y,
         random_state=42
     )
-    class_labels = sorted(y.unique())
-
+    
 
     #Identify categorical and nunerical columns 
     numeric_cols = X.select_dtypes(include=[np.number]).columns.tolist()
@@ -54,3 +56,13 @@ def preprocess_data(df: pd.DataFrame):
     print(f"y_test shape: {y_test.shape}")
 
     return X_train, X_test, y_train, y_test, class_labels
+
+if __name__ == "__main__":
+    file_path = "data/raw_data/dirty_v3_path.csv"
+    df = pd.read_csv(file_path)
+    X_train, X_test, y_train, y_test, class_labels = preprocess_data(df)
+    np.save("data/processed_data/X_train.npy", X_train)
+    np.save("data/processed_data/X_test.npy", X_test)
+    np.save("data/processed_data/y_train.npy", y_train)
+    np.save("data/processed_data/y_test.npy", y_test)
+    np.save("data/processed_data/class_labels.npy", class_labels)

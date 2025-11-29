@@ -1,24 +1,16 @@
 import numpy as np
 from sklearn.metrics import classification_report, confusion_matrix, accuracy_score
-import seaborn as sns
-import matplotlib.pyplot as plt
 from keras.models import Sequential
 from keras.layers import Dense, Dropout, Input
 from keras.optimizers import Adam
 from keras.callbacks import EarlyStopping
 import keras_tuner as kt
-from keras.utils import to_categorical
-from sklearn.preprocessing import LabelEncoder
+from utils.data_loader import load_data
+import json
 
-def MLP_model(X_train, X_test, y_train, y_test, class_labels):
-    encoder = LabelEncoder()
-    y_train = encoder.fit_transform(y_train)
-    y_test = encoder.transform(y_test)
-
-    y_train = to_categorical(y_train)
-
+def MLP_model(X_train, y_train):
     input_shape = X_train.shape[1]
-    n_classes = y_train.shape[1]
+    n_classes = np.unique(y_train).shape[0]
 
     def build_model(hp):
         model = Sequential()
@@ -43,7 +35,7 @@ def MLP_model(X_train, X_test, y_train, y_test, class_labels):
 
         model.compile(
             optimizer=Adam(learning_rate=learning_rate),
-            loss="categorical_crossentropy",
+            loss="sparse_categorical_crossentropy",
             metrics=["accuracy"]
         )
         
@@ -73,23 +65,33 @@ def MLP_model(X_train, X_test, y_train, y_test, class_labels):
     )
 
     best_model = tuner.get_best_models(1)[0]
+    best_params = tuner.get_best_hyperparameters(1)[0]
+    best_params = best_params.values
 
-    y_pred = best_model.predict(X_test)
+    return best_model, best_params
+
+if __name__ == "__main__":
+    X_train, X_test, y_train, y_test, class_labels = load_data()
+    model, params = MLP_model(X_train, y_train)
+    model.save("trained_models/MLP/MLP_model.keras")
+    with open("trained_models/MLP/params.json", "w") as f:
+        json.dump(params, f, indent=2)
+
+    y_pred = model.predict(X_test)
     y_pred = np.argmax(y_pred, axis=1)
 
     #Report
+    report = classification_report(y_test, y_pred, target_names=class_labels)
     accuracy = accuracy_score(y_test, y_pred)
-    print(classification_report(y_test, y_pred, target_names=class_labels))
-    print(f"Accuracy: {accuracy}")
-
-    #Plot confusion matrix
-    plt.figure(figsize=(12, 12))
     cm = confusion_matrix(y_test, y_pred)
-    sns.heatmap(cm, annot=True, fmt='d', xticklabels=class_labels, yticklabels=class_labels)
-    plt.title("Confustion Matrix for MLP model")
-    plt.xlabel("Predicted Label")
-    plt.ylabel("True Label")
-    plt.show()
+    metrics = {
+        "classification_report": report,
+        "confusion_matrix": cm.tolist(),
+        "accuracy": accuracy
+    }
+    with open("results/MLP_metrics.json", "w") as f:
+        json.dump(metrics, f, indent=2)
 
-    return best_model
+
+
     

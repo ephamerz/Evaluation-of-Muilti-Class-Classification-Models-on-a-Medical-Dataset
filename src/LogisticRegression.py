@@ -1,26 +1,25 @@
+import os
+os.environ['PYTHONWARNINGS'] = 'ignore'
+import warnings
+warnings.filterwarnings('ignore', message='pkg_resources is deprecated as an API')
+warnings.filterwarnings('ignore', category=UserWarning)
+
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import classification_report,confusion_matrix,accuracy_score
 from sklearn.model_selection import cross_val_score,StratifiedKFold
 from sklearn.preprocessing import LabelEncoder
 from hyperopt import fmin,tpe,hp,STATUS_OK
-import seaborn as sns
-import matplotlib.pyplot as plt
+from utils.data_loader import load_data
+import json
+import joblib
 
-
-def LR_Model(X_train,X_test,y_train,y_test,class_labels):
-
-    encoder=LabelEncoder()
-    y_train=encoder.fit_transform(y_train)
-    y_test=encoder.transform(y_test)
-
-
+def LR_Model(X_train, y_train):
     space={
         "C":hp.loguniform("C",-4,2),
-        "penalty":hp.choice("penalty",["l2","none"]),
+        "penalty":hp.choice("penalty",["l2", None]),
         "solver":hp.choice("solver",["lbfgs","saga"]),
         "max_iter":hp.quniform("max_iter",100,500,50)
     }
-
 
     def objective(params):
         params["max_iter"]=int(params["max_iter"])
@@ -34,7 +33,6 @@ def LR_Model(X_train,X_test,y_train,y_test,class_labels):
 
     best_params=fmin(fn=objective,space=space,algo=tpe.suggest,max_evals=100)
 
-
     best_params["C"]=float(best_params["C"])
     best_params["max_iter"]=int(best_params["max_iter"])
     penalty_options=["l2","none"]
@@ -45,26 +43,25 @@ def LR_Model(X_train,X_test,y_train,y_test,class_labels):
 
     lr_model=LogisticRegression(random_state=42,n_jobs=-1,**best_params)
     lr_model.fit(X_train,y_train)
-    y_pred=lr_model.predict(X_test)
+    
+    return lr_model, best_params
 
-
-    y_test=encoder.inverse_transform(y_test)
-    y_pred=encoder.inverse_transform(y_pred)
-    accuracy=accuracy_score(y_test,y_pred)
-
-
-    print("Classification Report (Logistic Regression):")
-    print(classification_report(y_test,y_pred,target_names=class_labels))
-    print(f"Accuracy: {accuracy}")
-
-
-    plt.figure(figsize=(10,8))
-    cm=confusion_matrix(y_test,y_pred,labels=class_labels)
-    sns.heatmap(cm,annot=True,fmt='d',cmap='Blues',xticklabels=class_labels,yticklabels=class_labels)
-    plt.title("Confusion Matrix - Logistic Regression")
-    plt.xlabel("Predicted Label")
-    plt.ylabel("True Label")
-    plt.show()
-
-
-    return lr_model
+if __name__ == "__main__":
+    X_train, X_test, y_train, y_test, class_labels = load_data()
+    model, params = LR_Model(X_train, y_train)
+    joblib.dump(model, "trained_models/LogisticRegression/LR.joblib")
+    with open("trained_models/LogisticRegression/params.json", "w") as f:
+        json.dump(params, f, indent=2)
+    
+    y_pred = model.predict(X_test)
+    
+    report = classification_report(y_test, y_pred, target_names=class_labels)
+    accuracy = accuracy_score(y_test, y_pred)
+    cm = confusion_matrix(y_test, y_pred)
+    metrics = {
+        "classification_report": report,
+        "confusion_matrix": cm.tolist(),
+        "accuracy": accuracy
+    }
+    with open("results/LR_metrics.json", "w") as f:
+        json.dump(metrics, f, indent=2)
