@@ -67,6 +67,8 @@ def MLP_model(X_train, y_train):
     best_model = tuner.get_best_models(1)[0]
     best_params = tuner.get_best_hyperparameters(1)[0]
     best_params = best_params.values
+    
+    best_model.fit(X_train, y_train)
 
     return best_model, best_params
 

@@ -31,7 +31,7 @@ def XGB_Model(X_train, y_train):
 
         model = XGBClassifier(
             objective="multi:softprob",
-            num_class=len(class_labels),
+            num_class=n_classes,
             eval_metric="mlogloss",
             random_state=42,
             n_jobs=-1,
